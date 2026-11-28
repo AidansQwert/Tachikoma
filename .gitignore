@@ -1,0 +1,4 @@
+*.img
+*.bin
+__pycache__/
+*.pyc
