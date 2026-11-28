@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Simple Transsion LK fastboot patcher (Fenrir-style CLI)."""
+"""Transsion MediaTek LK fastboot patcher."""
 
 import argparse
 import hashlib
