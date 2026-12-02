@@ -57,12 +57,18 @@ The `MT6789` boot chain verifies each stage before handing off execution:
 
 ### Verified Fenrir Patches on `X6873` (Infinix GT 30 Pro, `MT6897`)
 
-Fenrir has no native `X6873` entry yet. The GitHub workflow applies the matching subset from `.github/fenrir/x6873.json`:
+Fenrir has no native `X6873` entry yet. The GitHub workflow applies the full 6/6 patch set from `.github/fenrir/x6873.json`:
 
 - `sec_get_vfy_policy`: `00 01 00 b4 fd 7b bf a9` -> `00 00 80 52 c0 03 5f d6`, `match_mode=all`, 3 hits (`lk`, `bl2_ext`, `aee`).
 - `bypass_security_control`: `e8 0b 40 b9 1f 0d 00 71 21 01 00 54` -> `e8 0b 40 b9 1f 0d 00 71 1f 20 03 d5`, `match_mode=all`, 2 hits (`lk`, `aee`).
 - `spoof_lock_state`: `20 02 00 b4 fd 7b be a9 f3 0b 00 f9 fd 03 00 91` -> `88 00 80 52 08 00 00 b9 00 00 80 52 c0 03 5f d6`, `match_mode=all`, 3 hits (`lk`, `bl2_ext`, `aee`).
-- `force_green_state`, `spoof_sboot_state`, and `dont_relock_seccfg` are not derived for `X6873` yet. Treat the workflow output as experimental until they are found and tested.
+- `force_green_state`: two slot-specific patterns, each `match_mode=all`, 1 hit in its slot:
+  - `lk_b`: `08 05 00 d0 00 01 02 b9 c0 03 5f d6` -> `08 05 00 d0 1f 01 02 b9 c0 03 5f d6`.
+  - `lk_a`: `08 05 00 b0 00 c1 01 b9 c0 03 5f d6` -> `08 05 00 b0 1f c1 01 b9 c0 03 5f d6`.
+- `spoof_sboot_state`: `fd 7b be a9 f3 0b 00 f9 fd 03 00 91 f3 03 00 aa 20 00 80 52` -> `48 44 00 52 08 00 00 b9 00 00 80 52 c0 03 5f d6 1f 20 03 d5`, `match_mode=all`, 3 hits (`lk`, `bl2_ext`, `aee`).
+- `dont_relock_seccfg`: `fd 7b be a9 f3 0b 00 f9 fd 03 00 91 28 00 80 52 f3 03 00 2a` -> `00 00 80 52 c0 03 5f d6 1f 20 03 d5 1f 20 03 d5 1f 20 03 d5`, `match_mode=all`, 2 hits (`lk`, `aee`).
+
+Verified locally on both slots: 6/6 patches apply, the output trims to `8,388,608` bytes, and Tachikoma still patches `boot_mode_check` (`lk_b` file `0x00c38c`, `lk_a` file `0x00c1bc`).
 
 The stock `lk` partition is exactly `8388608` bytes. Fenrir's `CertBypass.OVERRIDE` output grows by `240` bytes; the workflow trims only trailing zero bytes back to `partition_size`.
 
