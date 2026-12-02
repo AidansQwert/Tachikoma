@@ -38,6 +38,16 @@ def main() -> int:
         print("error: Fenrir did not apply any patch", file=sys.stderr)
         return 1
 
+    pre_cert_path = Path(str(output_path) + ".pre-cert")
+    injector.save_patched_bootloader(str(pre_cert_path))
+    pre_cert_data = pre_cert_path.read_bytes()
+    input_data = input_path.read_bytes()
+    pre_cert_path.unlink(missing_ok=True)
+
+    if pre_cert_data == input_data:
+        print("error: No Fenrir patches were applied to the input image", file=sys.stderr)
+        return 1
+
     injector.apply_cert_bypass(CertBypass.OVERRIDE)
     injector.save_patched_bootloader(str(output_path))
 
