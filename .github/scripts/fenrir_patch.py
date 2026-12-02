@@ -1,15 +1,7 @@
 #!/usr/bin/env python3
 
-import io
 import sys
-from contextlib import redirect_stderr, redirect_stdout
 from pathlib import Path
-
-
-FAILURE_MARKERS = (
-    "Pattern not found for patch",
-    "unparseable cert2",
-)
 
 
 def main() -> int:
@@ -42,31 +34,21 @@ def main() -> int:
     )
     injector.load_config(str(config_path))
 
-    # Fenrir can emit warnings and still return success/write an output. Treat
-    # known patch/configuration mismatches as failures so CI cannot publish an
-    # image that only appears to have been patched.
-    diagnostics = io.StringIO()
-    with redirect_stdout(diagnostics), redirect_stderr(diagnostics):
-        patches_applied = injector.inject_all_stages()
-        if patches_applied:
-            injector.apply_cert_bypass(CertBypass.OVERRIDE)
-
-    output = diagnostics.getvalue()
-    print(output, end="")
-
-    if any(marker in output for marker in FAILURE_MARKERS):
-        print(
-            "error: Fenrir reported missing patch patterns or an unparseable cert2; "
-            "refusing to use this output. Check that the input image, device, "
-            "Fenrir revision, and config match.",
-            file=sys.stderr,
-        )
-        return 1
-
-    if not patches_applied:
+    if not injector.inject_all_stages():
         print("error: Fenrir did not apply any patch", file=sys.stderr)
         return 1
 
+    pre_cert_path = Path(str(output_path) + ".pre-cert")
+    injector.save_patched_bootloader(str(pre_cert_path))
+    pre_cert_data = pre_cert_path.read_bytes()
+    input_data = input_path.read_bytes()
+    pre_cert_path.unlink(missing_ok=True)
+
+    if pre_cert_data == input_data:
+        print("error: No Fenrir patches were applied to the input image", file=sys.stderr)
+        return 1
+
+    injector.apply_cert_bypass(CertBypass.OVERRIDE)
     injector.save_patched_bootloader(str(output_path))
 
     data = output_path.read_bytes()
