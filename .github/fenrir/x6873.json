@@ -1,0 +1,25 @@
+{
+  "stages": {
+    "sec_get_vfy_policy": {
+      "type": "patch",
+      "pattern": "00 01 00 b4 fd 7b bf a9",
+      "replacement": "00 00 80 52 c0 03 5f d6",
+      "match_mode": "all",
+      "description": "Don't enforce secure boot policy"
+    },
+    "bypass_security_control": {
+      "type": "patch",
+      "pattern": "e8 0b 40 b9 1f 0d 00 71 21 01 00 54",
+      "replacement": "e8 0b 40 b9 1f 0d 00 71 1f 20 03 d5",
+      "match_mode": "all",
+      "description": "Skip security check - always execute commands"
+    },
+    "spoof_lock_state": {
+      "type": "patch",
+      "pattern": "20 02 00 b4 fd 7b be a9 f3 0b 00 f9 fd 03 00 91",
+      "replacement": "88 00 80 52 08 00 00 b9 00 00 80 52 c0 03 5f d6",
+      "match_mode": "all",
+      "description": "Force lock state to always be LKS_LOCK"
+    }
+  }
+}

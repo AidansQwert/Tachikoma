@@ -2,7 +2,14 @@
 
 Binary patcher for Fenrir-patched Transsion MediaTek AArch64 `lk` bootloader images so holding **Power + Volume Down** enters Fastboot Mode directly.
 
-Currently supported target: `kj7` (Tecno Spark 20 Pro+, `MT6789`). Additional Transsion models can be added by contributors in `DEVICES`.
+Currently supported targets:
+
+| Device key | Marketing name | Platform |
+| :--- | :--- | :--- |
+| `kj7` | Tecno Spark 20 Pro+ | `MT6789` |
+| `x6873` | Infinix GT 30 Pro | `MT6897` / Dimensity 8350 Ultimate |
+
+Additional Transsion models can be added by contributors in `DEVICES`.
 
 > [!WARNING]
 > **DWYOR (Do With Your Own Risk).** Modifying and flashing bootloader (`lk`) partitions can brick your device if flashed to the wrong slot or used on an incompatible build. Always keep a verified backup of `lk_a` and `lk_b` ready before flashing.
@@ -99,6 +106,7 @@ Pass either the `.img`/`.bin` path directly (defaults to `kj7`) or specify `<dev
 ```bash
 python3 patch_lk_fastboot.py lk_b_fenrir.img
 python3 patch_lk_fastboot.py kj7 lk_b_fenrir.img -o lk_b_fenrir_fastboot.img
+python3 patch_lk_fastboot.py x6873 lk_b_fenrir.img -o lk_b_fenrir_fastboot.img
 ```
 
 If `-o` is omitted, the output defaults to `<input_name>-fastboot.<ext>` in the same directory as the input file.
@@ -126,6 +134,17 @@ Error: Fenrir patch not found in 'lk'. Patch lk with https://github.com/RapliVx/
    - Hold Power + Volume Up to confirm Recovery Mode still opens.
    - Press Power alone to confirm Android boots normally.
 
+## GitHub Actions
+
+The repository includes `.github/workflows/patch-lk.yml` for patching an `lk` image on GitHub's Ubuntu runner.
+
+1. Open **Actions** > **Patch LK for Fastboot** > **Run workflow**.
+2. Set `lk_url` to a direct download URL for a stock or Fenrir-patched `lk` image.
+3. Leave `run_fenrir` enabled when the input is stock. The workflow applies the `x6873` Fenrir patch set from `.github/fenrir/x6873.json`, fits the result back to the partition size, then runs Tachikoma.
+4. Download the `lk-fastboot-<run_id>` artifact when the job finishes.
+
+For the Infinix GT 30 Pro (`x6873`), the workflow defaults to the `8388608` byte `lk` partition size. Override `partition_size` only when patching a different device or a different partition dump size.
+
 ## Contributing New Devices
 
 To add support for another Fenrir-supported Transsion device, add an entry to `DEVICES` in `patch_lk_fastboot.py`:
@@ -136,6 +155,11 @@ DEVICES = {
         "name": "Tecno Spark 20 Pro+ (KJ7)",
         "pattern": "68 0c 80 52 e0 ff ff 17 20 00 80 52 45 3c 00 94 60 00 00 36 48 8f 01 94 20 07 00 36",
         "replacement": "68 0c 80 52 e0 ff ff 17 20 00 80 52 45 3c 00 94 60 00 00 36 fb ff ff 17 1f 20 03 d5",
+    },
+    "x6873": {
+        "name": "Infinix GT 30 Pro (X6873)",
+        "pattern": "73 0c 80 52 e2 ff ff 17 20 00 80 52 56 58 00 94 60 00 00 36 a4 8f 01 94 40 01 00 36",
+        "replacement": "73 0c 80 52 e2 ff ff 17 20 00 80 52 56 58 00 94 60 00 00 36 fb ff ff 17 1f 20 03 d5",
     },
     "your_model": {
         "name": "Device Name (CODENAME)",

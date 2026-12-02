@@ -1,0 +1,99 @@
+name: Patch LK for Fastboot
+
+on:
+  workflow_dispatch:
+    inputs:
+      lk_url:
+        description: Direct URL to a stock or Fenrir-patched lk image
+        required: true
+        type: string
+      device:
+        description: Tachikoma device key
+        required: true
+        default: x6873
+        type: choice
+        options:
+          - x6873
+          - kj7
+      run_fenrir:
+        description: Run Fenrir before Tachikoma (stock input)
+        required: true
+        default: true
+        type: boolean
+      partition_size:
+        description: Expected lk partition size in bytes (0 = input size)
+        required: false
+        default: "8388608"
+        type: string
+      output_name:
+        description: Output image filename
+        required: false
+        default: lk-fastboot.img
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  patch:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install "git+https://github.com/R0rt1z2/liblk" pyasn1
+
+      - name: Clone Fenrir
+        if: ${{ inputs.run_fenrir }}
+        run: git clone --depth 1 https://github.com/RapliVx/fenrir.git fenrir
+
+      - name: Validate Fenrir device
+        if: ${{ inputs.run_fenrir && inputs.device != 'x6873' }}
+        run: |
+          echo "run_fenrir is only supported for x6873 in this workflow."
+          echo "Provide a Fenrir-patched image and set run_fenrir to false."
+          exit 1
+
+      - name: Download lk image
+        env:
+          LK_URL: ${{ inputs.lk_url }}
+        run: |
+          mkdir -p work
+          curl -fL --retry 3 --retry-delay 2 "$LK_URL" -o work/lk-input.img
+          ls -l work/lk-input.img
+
+      - name: Run Fenrir
+        if: ${{ inputs.run_fenrir }}
+        run: |
+          python3 .github/scripts/fenrir_patch.py \
+            work/lk-input.img \
+            work/lk-fenrir.img \
+            .github/fenrir/x6873.json \
+            "${{ inputs.partition_size }}"
+
+      - name: Run Tachikoma
+        env:
+          RUN_FENRIR: ${{ inputs.run_fenrir }}
+          DEVICE: ${{ inputs.device }}
+          OUTPUT_NAME: ${{ inputs.output_name }}
+        run: |
+          input=work/lk-fenrir.img
+          if [ "$RUN_FENRIR" != "true" ]; then
+            input=work/lk-input.img
+          fi
+          python3 patch_lk_fastboot.py "$DEVICE" "$input" -o "work/$OUTPUT_NAME"
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: lk-fastboot-${{ github.run_id }}
+          path: work/${{ inputs.output_name }}
+          if-no-files-found: error

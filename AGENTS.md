@@ -9,7 +9,7 @@ Detailed technical reference and working rules for AI coding agents inspecting, 
 | Repository | `RapliVx/Tachikoma` (`https://github.com/RapliVx/Tachikoma`) |
 | Primary entrypoint | `patch_lk_fastboot.py` (Python 3 stdlib only, zero third-party dependencies) |
 | Purpose | Patch Fenrir-injected Transsion MediaTek AArch64 `lk` (Little Kernel) bootloader images so holding **Power + Volume Down** enters Fastboot Mode (`boot_mode = 0x63` / `99`) |
-| Supported profile | `kj7` (Tecno Spark 20 Pro+, `MT6789` / `kj7_h895`); other Transsion models are left to contributors via `DEVICES` |
+| Supported profiles | `kj7` (Tecno Spark 20 Pro+, `MT6789` / `kj7_h895`); `x6873` (Infinix GT 30 Pro, `MT6897` / Dimensity 8350 Ultimate); other Transsion models are left to contributors via `DEVICES` |
 
 ## 2. Upstream Dependency: Fenrir (Mandatory Precondition)
 
@@ -54,6 +54,17 @@ The `MT6789` boot chain verifies each stage before handing off execution:
 - `lk` `cert2` (`0x0c7ac0`, payload `0x0c7cc0..0x0c80f0`, `dsize = 0x430` on Fenrir vs `0x3d6` on stock):
   - `0x0c7cc0..0x0c7d19` (`90` bytes): Fenrir `CertBypass.OVERRIDE` block (`a0 58 ...`), containing `060760867693160204032100` + `sha256(raw[0x000000:0x000200])` at `0x0c7cce` (`cert2+0x0e`) and `060760867693160201032100` (`FENRIR_OID`) + `sha256(raw[0x000200:0x0c71f0])` at `0x0c7cfa` (`cert2+0x3a`).
   - `0x0c7d1a..0x0c80ef` (`982` bytes): Untouched stock X.509 `cert2` (`30 82 03 d2 ...`).
+
+### Verified Fenrir Patches on `X6873` (Infinix GT 30 Pro, `MT6897`)
+
+Fenrir has no native `X6873` entry yet. The GitHub workflow applies the matching subset from `.github/fenrir/x6873.json`:
+
+- `sec_get_vfy_policy`: `00 01 00 b4 fd 7b bf a9` -> `00 00 80 52 c0 03 5f d6`, `match_mode=all`, 3 hits (`lk`, `bl2_ext`, `aee`).
+- `bypass_security_control`: `e8 0b 40 b9 1f 0d 00 71 21 01 00 54` -> `e8 0b 40 b9 1f 0d 00 71 1f 20 03 d5`, `match_mode=all`, 2 hits (`lk`, `aee`).
+- `spoof_lock_state`: `20 02 00 b4 fd 7b be a9 f3 0b 00 f9 fd 03 00 91` -> `88 00 80 52 08 00 00 b9 00 00 80 52 c0 03 5f d6`, `match_mode=all`, 3 hits (`lk`, `bl2_ext`, `aee`).
+- `force_green_state`, `spoof_sboot_state`, and `dont_relock_seccfg` are not derived for `X6873` yet. Treat the workflow output as experimental until they are found and tested.
+
+The stock `lk` partition is exactly `8388608` bytes. Fenrir's `CertBypass.OVERRIDE` output grows by `240` bytes; the workflow trims only trailing zero bytes back to `partition_size`.
 
 ## 3. Reverse-Engineering Findings (`KJ7` / `MT6789`)
 
